@@ -382,7 +382,6 @@ async function run() {
         });
 
         // NEW: Endpoint to get a user by email
-        // This is crucial for your AuthProvider to fetch the user's role
         app.get('/users/email/:email', async (req, res) => {
             try {
                 const email = req.params.email;
@@ -390,7 +389,7 @@ async function run() {
                 if (!user) {
                     return res.status(404).send({ message: "User not found" });
                 }
-                // Only send necessary fields, exclude sensitive ones if any
+
                 res.send({ _id: user._id, email: user.email, role: user.role, name: user.name, photoURL: user.photoURL });
             } catch (error) {
                 console.error("Error fetching user by email:", error);
@@ -399,13 +398,11 @@ async function run() {
         });
 
         // NEW: Endpoint to add/save a user after Firebase registration/login
-        // It ensures the user's role is stored in your MongoDB.
         app.post('/users', async (req, res) => {
             try {
-                const { email, displayName, photoURL } = req.body; // Data from Firebase user
-                const initialRole = 'tourist'; // Default role for new sign-ups
+                const { email, displayName, photoURL } = req.body; 
+                const initialRole = 'tourist'; 
 
-                // Check if user already exists
                 const existingUser = await usersCollection.findOne({ email: email });
 
                 if (existingUser) {
@@ -416,7 +413,7 @@ async function run() {
                     email,
                     displayName,
                     photoURL,
-                    role: initialRole, // Assign default role
+                    role: initialRole, 
                     createdAt: new Date(),
                 };
 
@@ -428,7 +425,7 @@ async function run() {
             }
         });
 
-        // NEW: Endpoint to update a user's role (e.g., admin changing a tourist to tour_guide)
+        // NEW: Endpoint to update a user's role 
         app.patch('/users/:id/role', async (req, res) => {
             try {
                 const id = req.params.id;
@@ -454,13 +451,10 @@ async function run() {
             }
         });
 
-        // Fetch bookings for a specific user (PROTECTED ROUTE)
-        // Add verifyToken middleware here
+        // Fetch bookings for a specific user 
         app.get('/bookings', verifyToken, async (req, res) => { // <--- PROTECTED
             try {
-                // Ensure the email from the token matches the requested user's email (if applicable)
-                // For 'my bookings', the email from the token is sufficient and correct.
-                const email = req.user.email; // Get user email from the verified token
+                const email = req.user.email; 
 
                 if (!email) {
                     return res.status(400).send({ message: "User email not found in token." });
@@ -474,8 +468,7 @@ async function run() {
             }
         });
 
-        // Cancel a booking (Tourist can cancel if status is 'pending') (PROTECTED ROUTE)
-        // Add verifyToken middleware here
+        // Cancel a booking (Tourist can cancel if status is 'pending') 
         app.patch('/bookings/:id/cancel', verifyToken, async (req, res) => { // <--- PROTECTED
             try {
                 const bookingId = req.params.id;
@@ -524,20 +517,16 @@ async function run() {
         // // uploading applicatioan data to db // 
         app.post('/guide-applications', verifyToken, async (req, res) => {
             try {
-                const applicationData = req.body; // Data sent from the frontend
+                const applicationData = req.body; 
 
                 const authenticatedUserEmail = req.user.email;
-                // Determine the final name, prioritizing authenticated user's name
+
                 const finalApplicantName = req.user.displayName || req.user.name || applicationData.name || 'Anonymous Applicant';
 
-                // Email validation: Ensure the application is for the authenticated user
-                // Use applicationData.email as the primary check, as the frontend should send it.
-                // Add applicationData.applicantEmail for backward compatibility/robustness if needed.
                 if (authenticatedUserEmail !== (applicationData.email || applicationData.applicantEmail)) {
                     return res.status(403).send({ message: "Forbidden: You can only submit applications for your own account." });
                 }
 
-                // Check if an application from this user already exists and is pending
                 const existingApplication = await guideApplicationsCollection.findOne({
                     email: authenticatedUserEmail, // Consistent key for lookup
                     status: 'pending'
@@ -547,29 +536,26 @@ async function run() {
                     return res.status(400).send({ message: "You already have a pending guide application." });
                 }
 
-                // Construct the document to be inserted
-                // Start by spreading applicationData, then explicitly override/set canonical fields
+
                 const newApplicationDocument = {
-                    ...applicationData, // Spread all fields from the frontend
-                    email: authenticatedUserEmail,   // Ensure 'email' is always from authenticated user
-                    name: finalApplicantName,        // Ensure 'name' is always from authenticated user (or determined fallback)
+                    ...applicationData, 
+                    email: authenticatedUserEmail,  
+                    name: finalApplicantName,      
                     appliedAt: new Date(),
                     status: 'pending',
                 };
 
-                // Clean up redundant/old fields that might come from frontend but are now canonical
-                delete newApplicationDocument.applicantEmail; // Remove if frontend sends old key
+                delete newApplicationDocument.applicantEmail; 
 
                 const result = await guideApplicationsCollection.insertOne(newApplicationDocument);
 
                 res.status(201).send({
                     message: "Guide application submitted successfully!",
                     insertedId: result.insertedId,
-                    application: newApplicationDocument // Send back the actual document inserted
+                    application: newApplicationDocument 
                 });
 
             } catch (error) {
-                // THIS IS THE LINE THAT WILL GIVE YOU THE SPECIFIC ERROR IN YOUR SERVER CONSOLE
                 console.error("Error submitting guide application:", error);
                 res.status(500).send({ message: "Failed to submit application.", error: error.message });
             }
