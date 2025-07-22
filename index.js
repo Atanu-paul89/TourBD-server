@@ -127,44 +127,28 @@ async function run() {
             }
         });
 
-        // Get all stories (for Community page)
-        // app.get('/stories', async (req, res) => {
-        //     try {
-        //         const stories = await storiesCollection.find({}).toArray();
-        //         res.send(stories);
-        //     } catch (error) {
-        //         console.error("Error fetching stories:", error);
-        //         res.status(500).send({ message: "Failed to fetch stories" });
-        //     }
-        // });
 
         // Get all stories (for Community page) with Pagination
         app.get('/stories', async (req, res) => {
             try {
-                const page = parseInt(req.query.page); // Get page number from query, convert to int
-                const limit = parseInt(req.query.limit); // Get limit from query, convert to int
+                const page = parseInt(req.query.page); 
+                const limit = parseInt(req.query.limit); 
 
-                // Default values if not provided or invalid
                 const currentPage = isNaN(page) || page < 1 ? 1 : page;
-                const itemsPerPage = isNaN(limit) || limit < 1 ? 9 : limit; // Default to 9 items per page
+                const itemsPerPage = isNaN(limit) || limit < 1 ? 9 : limit; 
 
                 const skip = (currentPage - 1) * itemsPerPage;
 
-                // Query for approved stories only
                 const query = { status: 'approved' };
 
-                // Fetch paginated stories
-                // Added .sort({ date: -1 }) to show the newest stories first
                 const stories = await storiesCollection.find(query)
                     .skip(skip)
                     .limit(itemsPerPage)
-                    .sort({ date: -1 }) // Sort by latest date first
+                    .sort({ date: -1 }) 
                     .toArray();
 
-                // Get total count of all *approved* stories (for pagination calculation)
                 const totalCount = await storiesCollection.countDocuments(query);
 
-                // Send both the paginated stories and the total count
                 res.send({ stories, totalCount });
             } catch (error) {
                 console.error("Error fetching stories with pagination:", error);
