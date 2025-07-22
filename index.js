@@ -27,10 +27,10 @@ const client = new MongoClient(uri, {
 
 async function run() {
     try {
-        // Connect the client to the server (optional starting in v4.7)
+
         await client.connect();
 
-        // Select your database and collections
+
         const database = client.db("TourBD");
         const packagesCollection = database.collection("packages");
         const tourGuidesCollection = database.collection("tourGuides");
@@ -39,32 +39,29 @@ async function run() {
         const bookingsCollection = client.db('TourBD').collection('bookings');
         const guideApplicationsCollection = database.collection("guideApplications");
 
-        // Send a ping to confirm a successful connection
+
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
 
-        // --- API Endpoints ---
-        // Jwt security endpoint //
-        app.post('/jwt', async (req, res) => { // Make this async
-            const userEmail = req.body.email; // Expecting user email in the body
+
+        app.post('/jwt', async (req, res) => { 
+            const userEmail = req.body.email; 
             if (!userEmail) {
                 return res.status(400).send({ message: "Email is required for token generation." });
             }
 
             try {
-                // Fetch the user from your MongoDB users collection to get full details including displayName
+
                 const userInDb = await usersCollection.findOne({ email: userEmail });
 
                 if (!userInDb) {
                     return res.status(404).send({ message: "User not found in database." });
                 }
 
-                // Create a payload for the token with necessary user data
                 const tokenPayload = {
                     email: userInDb.email,
-                    displayName: userInDb.displayName, // Include the display name from DB
-                    role: userInDb.role, // Also include the role for easier access on frontend
-                    // Add any other non-sensitive data you might need frequently
+                    displayName: userInDb.displayName, 
+                    role: userInDb.role, 
                 };
 
                 const token = jwt.sign(tokenPayload, process.env.ACCESS_TOKEN_SECRET, { expiresIn: '1h' });
@@ -89,7 +86,7 @@ async function run() {
         const verifyGuide = async (req, res, next) => {
             const email = req.user.email;
             const query = { email: email };
-            const user = await usersCollection.findOne(query); // Assuming usersCollection is accessible
+            const user = await usersCollection.findOne(query); 
             const isGuide = user?.role === 'tour_guide';
             if (!isGuide) {
                 return res.status(403).send({ message: 'forbidden access: not a guide' });
@@ -97,10 +94,8 @@ async function run() {
             next();
         }
 
-        // Import and use the verifyToken middleware for protected routes
         const verifyToken = require('./middlewares/verifyToken')
 
-        // Root route
         app.get('/', (req, res) => {
             res.send('TourBD Server is running!');
         });
