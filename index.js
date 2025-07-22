@@ -630,11 +630,10 @@ async function run() {
         app.get('/bookings/guide/:email', verifyToken, verifyGuide, async (req, res) => {
             try {
                 const guideEmail = req.params.email;
-                const { status } = req.query; // Extract status from query parameters
+                const { status } = req.query; 
 
                 let query = { tourGuideEmail: guideEmail };
 
-                // If a status is provided, add it to the query
                 if (status) {
                     query.status = status;
                 }
@@ -652,14 +651,12 @@ async function run() {
         app.post('/bookings', verifyToken, async (req, res) => {
             try {
                 const bookingData = req.body;
-                const userEmail = req.user.email; // Get user email from the verified token
+                const userEmail = req.user.email; 
 
-                // ... (Existing validation)
                 if (!bookingData.packageId || !bookingData.tourDate || !bookingData.packageName || !bookingData.packagePrice) {
                     return res.status(400).send({ message: "Missing required booking fields (packageId, tourDate, packageName, packagePrice)." });
                 }
 
-                // --- NEW LOGIC: Check for existing pending booking for this user and package ---
                 const existingPendingBooking = await bookingsCollection.findOne({
                     userEmail: userEmail,
                     packageId: bookingData.packageId,
@@ -667,13 +664,11 @@ async function run() {
                 });
 
                 if (existingPendingBooking) {
-                    return res.status(409).send({ // Use 409 Conflict status code
+                    return res.status(409).send({ 
                         message: "You already have a pending booking for this package. Please cancel it or wait for its status to change before booking again."
                     });
                 }
-                // --- END NEW LOGIC ---
 
-                // Add user-specific data from token and set initial status
                 const newBooking = {
                     ...bookingData,
                     userEmail: userEmail,
@@ -695,18 +690,17 @@ async function run() {
         app.get('/tour-guides/email/:email', verifyToken, verifyGuide, async (req, res) => {
             try {
                 const guideEmail = req.params.email;
-                // Ensure the email from the token matches the requested guide's email for security
                 if (req.user.email !== guideEmail) {
                     return res.status(403).send({ message: "Forbidden: You can only view your own tour guide profile." });
                 }
 
-                const query = { email: guideEmail }; // Query by email
-                const guide = await tourGuidesCollection.findOne(query); // Fetch from tourGuidesCollection
+                const query = { email: guideEmail }; 
+                const guide = await tourGuidesCollection.findOne(query); 
 
                 if (!guide) {
                     return res.status(404).send({ message: "Tour guide profile not found." });
                 }
-                res.send(guide); // Send the full guide profile
+                res.send(guide); 
             } catch (error) {
                 console.error("Error fetching tour guide by email:", error);
                 res.status(500).send({ message: "Failed to fetch tour guide profile.", error: error.message });
@@ -722,7 +716,6 @@ async function run() {
                 const authenticatedUserEmail = req.user.email;
                 const updateData = req.body;
 
-                // Authorization check: Ensure the guide updating is the same as the authenticated guide
                 if (guideEmailFromParams !== authenticatedUserEmail) {
                     return res.status(403).send({ message: "Forbidden: You can only update your own tour guide profile." });
                 }
@@ -740,7 +733,7 @@ async function run() {
                 const query = { email: authenticatedUserEmail }; 
                 const updateDoc = { $set: fieldsToUpdate };
 
-                const result = await tourGuidesCollection.updateOne(query, updateDoc); // Update tourGuidesCollection
+                const result = await tourGuidesCollection.updateOne(query, updateDoc); 
 
                 if (result.matchedCount === 0) {
                     return res.status(404).send({ message: "Tour guide profile not found." });
