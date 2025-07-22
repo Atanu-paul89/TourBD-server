@@ -576,10 +576,9 @@ async function run() {
         app.patch('/guide-applications/:id/approve', verifyToken, verifyAdmin, async (req, res) => {
             try {
                 const applicationId = req.params.id;
-                const { email } = req.body; // Email of the applicant
+                const { email } = req.body; 
                 const query = { _id: new ObjectId(applicationId) };
 
-                // 1. Update the application status to 'approved'
                 const updateApplicationResult = await guideApplicationsCollection.updateOne(query, {
                     $set: { status: 'approved', approvedAt: new Date() }
                 });
@@ -588,7 +587,6 @@ async function run() {
                     return res.status(404).send({ message: "Application not found." });
                 }
 
-                // 2. Update the user's role to 'guide' in the users collection
                 const updateUserRoleResult = await usersCollection.updateOne(
                     { email: email },
                     { $set: { role: 'guide' } }
@@ -610,7 +608,7 @@ async function run() {
         app.patch('/guide-applications/:id/reject', verifyToken, verifyAdmin, async (req, res) => {
             try {
                 const applicationId = req.params.id;
-                const { remarks } = req.body; // Optional rejection remarks
+                const { remarks } = req.body; 
                 const query = { _id: new ObjectId(applicationId) };
 
                 const updateApplicationResult = await guideApplicationsCollection.updateOne(query, {
