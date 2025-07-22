@@ -263,11 +263,6 @@ async function run() {
                     return res.status(404).send({ message: "Story not found." });
                 }
 
-                // Optional: Add an authorization check if only authors can view their story details directly
-                // if (req.user.email !== story.author.email) {
-                //     return res.status(403).send({ message: "Forbidden: You can only view your own story details." });
-                // }
-
                 res.status(200).send(story);
             } catch (error) {
                 console.error("Error fetching single story:", error);
@@ -278,30 +273,26 @@ async function run() {
         // Endpoint to update a specific story
         app.patch('/stories/:id', verifyToken, async (req, res) => {
             try {
-                const storyId = req.params.id; // Get story ID from URL parameter
-                const updatedStoryData = req.body; // Get updated data from request body
+                const storyId = req.params.id; 
+                const updatedStoryData = req.body; 
                 const query = { _id: new ObjectId(storyId) };
 
-                // Find the existing story to check authorization
                 const existingStory = await storiesCollection.findOne(query);
 
                 if (!existingStory) {
                     return res.status(404).send({ message: "Story not found." });
                 }
 
-                // Authorization: Ensure the user updating the story is its author
                 if (req.user.email !== existingStory.author.email) {
                     return res.status(403).send({ message: "Forbidden: You can only edit your own stories." });
                 }
 
-                // Prepare the update document
                 const updateDoc = {
                     $set: {
                         title: updatedStoryData.title,
-                        story: updatedStoryData.story, // Assuming these are the fields to update
-                        // You might also update author name if it changes, or other fields
-                        lastUpdatedAt: new Date(), // Add a timestamp for the last update
-                        // Note: Do not allow direct update of 'author.email' or '_id' via this endpoint
+                        story: updatedStoryData.story, 
+                        lastUpdatedAt: new Date(), 
+
                     },
                 };
 
@@ -321,7 +312,7 @@ async function run() {
         // Endpoint to delete a story
         app.delete('/stories/:id', verifyToken, async (req, res) => {
             try {
-                const storyId = req.params.id; // Get story ID from URL parameter
+                const storyId = req.params.id; 
                 const query = { _id: new ObjectId(storyId) };
                 const storyToDelete = await storiesCollection.findOne(query);
 
@@ -329,7 +320,6 @@ async function run() {
                     return res.status(404).send({ message: "Story not found." });
                 }
 
-                // Authorization: Ensure the user deleting the story is its author
                 if (req.user.email !== storyToDelete.author.email) {
                     return res.status(403).send({ message: "Forbidden: You can only delete your own stories." });
                 }
@@ -346,17 +336,14 @@ async function run() {
         app.get('/guide-applications/user/:email', verifyToken, async (req, res) => {
             try {
                 const userEmail = req.params.email;
-                // Ensure the email in the request matches the authenticated user's email
                 if (req.user.email !== userEmail) {
                     return res.status(403).send({ message: "Forbidden: You can only view your own applications." });
                 }
 
-                // Find all applications for this email, ordered by most recent
                 const applications = await guideApplicationsCollection.find({ email: userEmail })
-                    .sort({ appliedAt: -1 }) // Get the latest application first
+                    .sort({ appliedAt: -1 }) 
                     .toArray();
 
-                // It's good practice to always return an array, even if empty
                 res.status(200).send(applications);
 
             } catch (error) {
@@ -379,7 +366,6 @@ async function run() {
         app.get('/tour-guides/:id', async (req, res) => {
             try {
                 const id = req.params.id;
-                // Check if the ID is a valid MongoDB ObjectId
                 if (!ObjectId.isValid(id)) {
                     return res.status(400).send({ message: 'Invalid tour guide ID format' });
                 }
