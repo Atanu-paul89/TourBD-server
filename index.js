@@ -750,7 +750,7 @@ async function run() {
             }
         });
 
-        //** */ end point newly added for admin dashboard start here **//
+        // end point newly added for admin dashboard start here 
         app.get('/users', verifyToken, verifyAdmin, async (req, res) => {
             try {
                 const users = await usersCollection.find({}).toArray();
@@ -765,7 +765,6 @@ async function run() {
         app.delete('/users/:id', verifyToken, verifyAdmin, async (req, res) => {
             try {
                 const id = req.params.id;
-                // Validate if the ID is a valid MongoDB ObjectId
                 if (!ObjectId.isValid(id)) {
                     return res.status(400).send({ message: 'Invalid user ID format' });
                 }
@@ -789,34 +788,28 @@ async function run() {
             try {
                 const packageData = req.body;
 
-                // Basic validation (you can add more robust validation here)
                 if (!packageData.tripTitle || !packageData.tourType || !packageData.price || !packageData.description || !packageData.image || !packageData.images || !packageData.tourPlan) {
                     return res.status(400).send({ message: "Missing required package fields." });
                 }
 
-                // Ensure price is a number
                 packageData.price = parseInt(packageData.price);
                 if (isNaN(packageData.price)) {
                     return res.status(400).send({ message: "Price must be a valid number." });
                 }
 
-                // Ensure tourGuides are ObjectId's if provided, otherwise initialize as empty array
-                // It's crucial to convert string IDs from frontend to ObjectId if you store them as such
                 if (packageData.tourGuides && Array.isArray(packageData.tourGuides)) {
                     packageData.tourGuides = packageData.tourGuides.map(id => {
                         try {
                             return new ObjectId(id);
                         } catch (error) {
                             console.warn(`Invalid ObjectId in tourGuides: ${id}`);
-                            return null; // Or handle error appropriately
+                            return null; 
                         }
-                    }).filter(id => id !== null); // Remove any nulls from invalid conversions
+                    }).filter(id => id !== null); 
                 } else {
-                    packageData.tourGuides = []; // Default to an empty array if not provided or invalid
+                    packageData.tourGuides = []; 
                 }
 
-
-                // Add a createdAt timestamp
                 packageData.createdAt = new Date();
 
                 const result = await packagesCollection.insertOne(packageData);
@@ -824,7 +817,7 @@ async function run() {
                 res.status(201).send({
                     message: "Tour package added successfully!",
                     insertedId: result.insertedId,
-                    package: packageData // Send back the inserted package data
+                    package: packageData 
                 });
 
             } catch (error) {
@@ -833,12 +826,10 @@ async function run() {
             }
         });
 
-        //fetching tour guide for admin add package // 
-        // Endpoint to get all tour guides (no status filter)
+        // Endpoint to get all tour guides 
         app.get('/tour-guides', async (req, res) => {
             try {
-                // Fetch all guides from the tourGuidesCollection
-                const guides = await tourGuidesCollection.find({}).toArray(); // Removed the status: 'approved' filter
+                const guides = await tourGuidesCollection.find({}).toArray(); 
                 res.status(200).send(guides);
             } catch (error) {
                 console.error("Error fetching tour guides:", error);
@@ -851,8 +842,6 @@ async function run() {
             try {
                 const userEmail = req.params.email;
 
-                // Optional: Ensure the requested email matches the authenticated user's email
-                // Or, if an admin can view any user's profile, remove this check or add verifyAdmin
                 if (req.user.email !== userEmail) {
                     return res.status(403).send({ message: "Forbidden: You can only view your own profile." });
                 }
@@ -871,10 +860,10 @@ async function run() {
             }
         });
 
-        // GET all bookings (for Admin) - PROTECTED by verifyToken and verifyAdmin
+        // GET all bookings (for Admin) 
         app.get('/bookings/admin', verifyToken, verifyAdmin, async (req, res) => {
             try {
-                const bookings = await bookingsCollection.find({}).toArray(); // Fetch all bookings
+                const bookings = await bookingsCollection.find({}).toArray(); 
                 res.status(200).send(bookings);
             } catch (error) {
                 console.error("Error fetching all bookings for admin:", error);
@@ -882,12 +871,11 @@ async function run() {
             }
         });
 
-        // PATCH update booking status (for Admin) - PROTECTED by verifyToken and verifyAdmin
+        // PATCH update booking status (for Admin) 
         app.patch('/bookings/status/:id', verifyToken, verifyAdmin, async (req, res) => {
             const { id } = req.params;
-            const { status } = req.body; // New status (e.g., 'approved', 'rejected', 'cancelled')
+            const { status } = req.body; 
 
-            // Add validation for allowed status values to prevent invalid states
             const allowedStatuses = ['approved', 'rejected', 'cancelled'];
             if (!allowedStatuses.includes(status)) {
                 return res.status(400).send({ message: 'Invalid status provided. Allowed statuses are: approved, rejected, cancelled.' });
@@ -898,7 +886,7 @@ async function run() {
                 const updateDoc = {
                     $set: {
                         status: status,
-                        lastUpdatedAt: new Date() // Optional: record when the status was last updated
+                        lastUpdatedAt: new Date() 
                     }
                 };
 
@@ -908,7 +896,6 @@ async function run() {
                     return res.status(404).send({ message: 'Booking not found.' });
                 }
                 if (result.modifiedCount === 0) {
-                    // This case means the booking was found, but its status was already the requested status.
                     return res.status(200).send({ message: 'Booking status already set to the requested value.', updated: false });
                 }
 
@@ -920,8 +907,7 @@ async function run() {
         });
 
     } finally {
-        // Ensures that the client will close when you finish/error
-        // await client.close(); // You typically don't close the connection in a running server
+        // await client.close(); 
     }
 }
 run().catch(console.dir);
